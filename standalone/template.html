@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hafenhotel · Hamburg</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;background:white;color:#111;overflow:hidden}
+#board{position:relative;margin:0 auto;border:2px solid black;overflow:hidden}
+#art{position:absolute;left:.5%;top:7.2%;width:99%;height:19%}
+.field{position:absolute;white-space:nowrap;text-align:center}
+.rule{position:absolute;background:#888}
+#date{background:#333;color:white}
+</style></head><body><div id="board">
+<img id="art" alt="Hafenhotel im Schnee" src="data:image/png;base64,__ART__">
+</div>
+<script>
+(function () {
+    var source = __SOURCE__;
+    var quotes = __QUOTES__, codes = __CODES__, days = __DAYS__, months = __MONTHS__;
+    var board = document.getElementById("board"), fields = {};
+    var weather = null, weatherKey = "hafenhotel-hamburg-forecast-v1";
+    var timer, fetchTimer, inFlight = false, offline = false;
+
+    // Geometry uses the same 1072 × 1200 portrait layout as the illustrated Mac edition.
+    function label(id, x, y, width, size, face) {
+        var node = document.createElement("div");
+        node.id = id; node.className = "field";
+        node.style.fontFamily = face === "bold" ? "Arial, sans-serif" : "Georgia, serif";
+        if (face === "bold") node.style.fontWeight = "bold";
+        if (face === "italic") node.style.fontStyle = "italic";
+        board.appendChild(node);
+        fields[id] = {node:node, x:x, y:y, width:width, size:size};
+    }
+    function rule(x, y, w, h) {
+        var line = document.createElement("div");
+        line.className = "rule";
+        line.style.left = (100*x/1072)+"%"; line.style.top = (100*y/1200)+"%";
+        line.style.width = (100*w/1072)+"%"; line.style.height = (100*h/1200)+"%";
+        board.appendChild(line);
+    }
+    label("title",536,43,950,62); label("date",536,344,1072,38,"bold");
+    label("clockLabel",345,408,640,33,"bold"); label("clock",345,516,648,210,"bold");
+    label("condition",870,412,350,39,"bold"); label("temp",870,510,350,150,"bold");
+    label("feels",870,596,350,36);
+    rule(681,389,2,218); rule(20,626,1032,2);
+    for (var i=0;i<3;i++) {
+        var x=(i+0.5)*1072/3;
+        if (i) rule(i*1072/3,650,2,214);
+        label("day"+i,x,667,336,40,"bold"); label("range"+i,x,738,335,65,"bold");
+        label("sky"+i,x,807,332,37); label("rain"+i,x,860,332,31,"bold");
+    }
+    rule(20,897,1032,2); label("sun",536,934,1020,39); rule(20,970,1032,2);
+    label("quote1",536,1018,1010,48,"italic"); label("quote2",536,1074,1010,48,"italic");
+    label("stamp",536,1141,1020,26,"bold");
+
+    function set(id, value) {
+        var node=fields[id].node;
+        if (node.textContent !== value) node.textContent=value;
+    }
+    function fit() {
+        var w=window.innerWidth || document.documentElement.clientWidth || 1072;
+        var h=window.innerHeight || document.documentElement.clientHeight || 1231;
+        if (w===1072 && h===1268) h=1231;
+        w=Math.min(w-4, Math.round(h*0.98)); h-=4;
+        board.style.width=w+"px"; board.style.height=h+"px";
+        var scale=Math.min(w/1072,h/1200);
+        for (var id in fields) {
+            if (!fields.hasOwnProperty(id)) continue;
+            var f=fields[id], n=f.node, width=w*f.width/1072;
+            var size=Math.max(8,Math.floor(f.size*scale)), lh=Math.ceil(size*1.18);
+            n.style.left=(w*f.x/1072-width/2)+"px"; n.style.width=width+"px";
+            n.style.top=(h*f.y/1200-lh/2)+"px"; n.style.lineHeight=lh+"px";
+            n.style.fontSize=size+"px";
+            if(n.scrollWidth>width+1) n.style.fontSize=Math.max(8,Math.floor(size*width/n.scrollWidth))+"px";
+        }
+    }
+    function pad(n) { return (n<10?"0":"")+n; }
+    function dayKey(d) { return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()); }
+    function shortDay(d) { return pad(d.getUTCDate())+"."+pad(d.getUTCMonth()+1)+"."; }
+    function berlin(ms) {
+        var year=new Date(ms).getUTCFullYear();
+        function lastSunday(month) {
+            var last=new Date(Date.UTC(year,month+1,0,1));
+            return last.getTime()-last.getUTCDay()*86400000;
+        }
+        var summer=ms>=lastSunday(2) && ms<lastSunday(9);
+        return new Date(ms+(summer?2:1)*3600000);
+    }
+    function value(n, unit) {
+        return typeof n==="number" && isFinite(n) ? String(Math.round(n)).replace("-","−")+unit : "–";
+    }
+    function valid(data) {
+        return data && data.current && typeof data.current.time==="string" && data.daily &&
+            data.daily.time && data.daily.temperature_2m_max && data.daily.temperature_2m_min &&
+            data.daily.precipitation_probability_max && data.daily.weather_code && data.daily.sunrise && data.daily.sunset;
+    }
+    function paint() {
+        var now=berlin(new Date().getTime()), date=dayKey(now), weekday=(now.getUTCDay()+6)%7;
+        set("title","Hafenhotel · Hamburg"); set("clockLabel","ORTSZEIT");
+        set("clock",pad(now.getUTCHours())+":"+pad(now.getUTCMinutes()));
+        set("date",days[weekday]+", "+now.getUTCDate()+". "+months[now.getUTCMonth()]+" "+now.getUTCFullYear());
+        var ordinal=Math.floor(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())/86400000)+719163;
+        var words=("„"+quotes[ordinal%quotes.length]+"“").split(" "), split=1, best=Infinity;
+        for (var j=1;j<words.length;j++) {
+            var gap=Math.abs(words.slice(0,j).join(" ").length-words.slice(j).join(" ").length);
+            if(gap<best){best=gap;split=j;}
+        }
+        set("quote1",words.slice(0,split).join(" ")); set("quote2",words.slice(split).join(" "));
+        var current=weather?weather.current:{}, stamp=current.time||"";
+        // Compare wall-clock values from the same Europe/Berlin zone without relying on legacy ISO parsing.
+        var match=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(stamp);
+        var age=match?now.getTime()-Date.UTC(+match[1],+match[2]-1,+match[3],+match[4],+match[5]):Infinity;
+        if(age< -900000 || age>7200000)current={};
+        set("temp",value(current.temperature_2m,"°")); set("feels","Gefühlt "+value(current.apparent_temperature,"°"));
+        set("condition",codes[current.weather_code]||"Wetter fehlt");
+        var daily=weather?weather.daily:{time:[]};
+        function get(field,k) {return k>=0 && daily[field]?daily[field][k]:null;}
+        for (var d=0;d<3;d++) {
+            var next=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d+1));
+            var k=daily.time.indexOf(dayKey(next));
+            set("day"+d,days[(next.getUTCDay()+6)%7].substr(0,2)+" · "+shortDay(next));
+            set("range"+d,value(get("temperature_2m_max",k),"°")+" / "+value(get("temperature_2m_min",k),"°"));
+            set("sky"+d,codes[get("weather_code",k)]||"–"); set("rain"+d,"Regen "+value(get("precipitation_probability_max",k)," %"));
+        }
+        var today=daily.time.indexOf(date);
+        set("sun","Sonnenaufgang "+(get("sunrise",today)||"–").slice(-5)+"   ·   Untergang "+(get("sunset",today)||"–").slice(-5));
+        set("stamp",(offline?"Wetterdienst nicht erreichbar · ":"")+(match?"Wetterstand "+match[3]+"."+match[2]+". "+match[4]+":"+match[5]:"Wetter wird geladen")+" · Open-Meteo");
+        fit();
+        clearTimeout(timer); timer=setTimeout(paint,60050-new Date().getTime()%60000);
+    }
+    function fetchWeather() {
+        if(inFlight) return;
+        clearTimeout(fetchTimer); inFlight=true;
+        var xhr=new XMLHttpRequest(),finished=false;
+        var timeout=setTimeout(function(){finish(false);xhr.abort();},15000);
+        function finish(ok) {
+            if(finished)return;
+            finished=true; clearTimeout(timeout); inFlight=false;
+            try {
+                if(!ok || xhr.status!==200)throw new Error("weather unavailable");
+                var data=JSON.parse(xhr.responseText);
+                if(!valid(data))throw new Error("invalid weather");
+                weather=data; offline=false;
+                try{localStorage.setItem(weatherKey,JSON.stringify(data));}catch(ignored){}
+            } catch(error){offline=true;}
+            paint(); fetchTimer=setTimeout(fetchWeather,offline?60000:900000);
+        }
+        xhr.onreadystatechange=function(){if(xhr.readyState===4)finish(true);};
+        try{xhr.open("GET",source,true);xhr.send(null);}catch(error){finish(false);}
+    }
+    try{var cache=JSON.parse(localStorage.getItem(weatherKey));if(valid(cache))weather=cache;}catch(ignored){}
+    window.addEventListener("resize",fit,false);
+    window.addEventListener("focus",function(){paint(); if(offline)fetchWeather();},false);
+    paint(); fetchWeather();
+})();
+</script></body></html>

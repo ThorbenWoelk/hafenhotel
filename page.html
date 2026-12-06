@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<noscript><meta http-equiv="refresh" content="$refresh"></noscript>
+<title>Hafenhotel Hamburg</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#fff7e8;color:#302724}
+html{font-size:16px}
+body{font-family:Georgia,"Times New Roman",serif;text-align:center}
+main{position:relative;width:100%;min-height:100vh;padding:0 .35rem .2rem;border:.2rem double #4c3930;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-around;justify-content:space-around}
+header{padding:.1rem 0}
+.city,.small,td b,footer,button{font-family:Arial,Helvetica,sans-serif}
+.city,.small,td b{text-transform:uppercase;font-size:.88rem;letter-spacing:.045em;font-weight:bold}
+.city{color:#305143}
+h1{font-size:1.65rem;line-height:1;margin:.08rem 0;font-weight:normal;color:#792d30}
+.art{width:100%;height:12vh;background:#e6c2a9 url(/hotel.jpg) center center / cover no-repeat;border-top:1px solid #5d463b;border-bottom:1px solid #5d463b}
+.date{background:#294b40;color:#fff7e8;margin:0;padding:.18rem;font-size:1.15rem}
+table{border-collapse:collapse;table-layout:fixed;width:100%}
+.now{margin:.2rem 0}.now td+td,.days td+td{border-left:1px solid #917562}
+.time,.temp{display:block;font-size:5.05rem;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums;font-weight:normal}
+.now td:first-child{width:61%}.time{font-size:6.15rem;white-space:nowrap;letter-spacing:-.05em}.temp{color:#782a30}.sub{display:block;font-size:1.04rem}
+h2{font-size:1.02rem;font-weight:normal;margin:0;padding:.2rem 0;border-top:3px double #644c40;border-bottom:1px solid #ad9580}
+.days{margin:.3rem 0}.days td{vertical-align:top}.days strong,.days span,.days small{display:block}
+.days strong{font-size:1.82rem;font-weight:bold;margin:.1rem 0}.days span{font-size:1.07rem}
+.days small{font:normal .93rem Arial,sans-serif;margin-top:.12rem}
+.light{margin:0;padding:.26rem 0;border-top:1px solid #ad9580;border-bottom:1px solid #ad9580;font:normal .97rem Arial,sans-serif}
+blockquote{font-size:1.34rem;font-style:italic;margin:.1rem .25rem .35rem;color:#4b292d}
+footer{font-size:.73rem;letter-spacing:.02em}footer a{color:inherit}
+button{display:none;z-index:2;min-width:64px;min-height:44px;touch-action:manipulation;cursor:pointer;line-height:1.1;position:absolute;right:.4rem;top:.32rem;border:1px solid #917562;border-radius:4px;background:#fff7e8;color:#302724;padding:.32rem .45rem;font-size:.7rem}
+#screen-note{display:block;font:bold .78rem Arial,sans-serif;color:#4b292d}
+main:fullscreen{height:100%;width:100%;background:#fff7e8}
+main:-webkit-full-screen{height:100%;width:100%;background:#fff7e8}
+html{font-size:3.8vw}
+@media(min-aspect-ratio:3/4){html{font-size:2.85vh}}
+@media(orientation:landscape){.art{height:18vh}}
+</style></head><body><main id="hallway">
+<button type="button" id="screen">Vollbild</button><header><div class="city">✦ &nbsp; Hamburg &nbsp; ✦</div><h1>Hafenhotel</h1></header>
+<div class="art" role="img" aria-label="Verschneites Hafenhotel mit Tannen und einer kleinen Elbfähre"></div>
+<p class="date"><span id="date">$date</span></p>
+<table class="now" role="presentation"><tr><td><span class="small">Ortszeit</span><b class="time"><span id="clock">$clock</span></b></td>
+<td><span class="small"><span id="condition">$condition</span></span><b class="temp"><span id="temp">$temp</span></b><span class="sub">Gefühlt <span id="feels">$feels</span></span></td></tr></table>
+<h2>Die nächsten drei Tage</h2>
+<table class="days" aria-label="Vorhersage mit Höchst- und Tiefsttemperatur"><tbody><tr id="cards">$cards</tr></tbody></table>
+<p class="light">Sonnenaufgang <b><span id="sunrise">$sunrise</span></b> &nbsp; · &nbsp; Untergang <b><span id="sunset">$sunset</span></b></p>
+<div class="small">Vor der Tür</div><blockquote>„<span id="quote">$quote</span>“</blockquote>
+<footer><span id="screen-note" role="status"></span><span id="network" role="status"></span><span id="report">$report</span> &nbsp; · &nbsp; <a href="https://open-meteo.com/">Open-Meteo</a></footer>
+</main><script>
+(function () {
+    var root = document.getElementById("hallway");
+    var button = document.getElementById("screen");
+    var enter = root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen;
+    var leave = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    var note = document.getElementById("screen-note");
+    var screenTimer;
+    var targetFull = null;
+    function isFull() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement ||
+                  document.webkitCurrentFullScreenElement || document.webkitIsFullScreen);
+    }
+    function finishScreen() {
+        var full = isFull();
+        var failed = targetFull !== null && full !== targetFull;
+        clearTimeout(screenTimer);
+        note.textContent = failed ? (targetFull ? "Browser hat Vollbild nicht aktiviert." :
+                                                  "Browser hat Vollbild nicht beendet.") : "";
+        targetFull = null;
+        button.textContent = full ? "Beenden" : "Vollbild";
+        button.setAttribute("aria-pressed", full ? "true" : "false");
+    }
+    function toggleScreen() {
+        if (targetFull !== null) return;
+        targetFull = !isFull();
+        button.textContent = "Moment …";
+        note.textContent = "";
+        screenTimer = setTimeout(finishScreen, 1800);
+        try {
+            var result = targetFull ? enter.call(root) : leave.call(document);
+            if (result && typeof result.then === "function") result.then(stateChanged, finishScreen);
+        } catch (error) { finishScreen(); }
+    }
+    function stateChanged() {
+        if (targetFull === null || isFull() === targetFull) finishScreen();
+    }
+    if (enter && leave && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false) {
+        button.style.display = "block";
+        button.addEventListener("click", toggleScreen, false);
+        document.addEventListener("fullscreenchange", stateChanged, false);
+        document.addEventListener("webkitfullscreenchange", stateChanged, false);
+        document.addEventListener("fullscreenerror", function () {
+            if (targetFull !== null) finishScreen();
+        }, false);
+        document.addEventListener("webkitfullscreenerror", function () {
+            if (targetFull !== null) finishScreen();
+        }, false);
+    }
+
+    var timer;
+    var pending = false;
+    var lastCards;
+    function schedule(seconds) {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, seconds * 1000);
+    }
+    function setText(id, value) {
+        var element = document.getElementById(id);
+        if (element.textContent !== value) element.textContent = value;
+    }
+    function refresh() {
+        if (pending) return;
+        if (!window.XMLHttpRequest || !window.JSON) { location.reload(); return; }
+        pending = true;
+        var xhr = new XMLHttpRequest();
+        var watchdog = setTimeout(function () { xhr.abort(); finish(false); }, 12000);
+        function finish(ok) {
+            if (!pending) return;
+            pending = false;
+            clearTimeout(watchdog);
+            var delay = 15;
+            try {
+                if (!ok || xhr.status !== 200) throw new Error("offline");
+                var data = JSON.parse(xhr.responseText);
+                var fields = ["date","clock","condition","temp","feels","sunrise","sunset","quote","report"];
+                for (var i = 0; i < fields.length; i++) setText(fields[i], data[fields[i]]);
+                if (lastCards !== data.cards) {
+                    document.getElementById("cards").innerHTML = data.cards;
+                    lastCards = data.cards;
+                }
+                setText("network", "");
+                delay = data.refresh;
+            } catch (error) { setText("network", "Verbindung fehlt · "); }
+            schedule(delay);
+        }
+        xhr.onreadystatechange = function () { if (xhr.readyState === 4) finish(true); };
+        try {
+            xhr.open("GET", "/board.json?t=" + new Date().getTime(), true);
+            xhr.send(null);
+        } catch (error) { finish(false); }
+    }
+    schedule($refresh);
+    window.addEventListener("focus", refresh, false);
+    window.addEventListener("pageshow", function (event) { if (event.persisted) refresh(); }, false);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); }, false);
+})();
+</script></body></html>

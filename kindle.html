@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Hafenhotel Hamburg</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<noscript><meta http-equiv="refresh" content="$refresh"></noscript>
+<style>
+html,body{width:100%;height:100%;margin:0;padding:0;background:white}
+#panel{display:block;position:absolute;left:0;top:0;width:100%;height:100%;margin:0;border:0}
+#offline{position:absolute;left:0;bottom:0;width:100%;text-align:center;background:white;color:black;font:bold 16px sans-serif}
+button{display:none;position:absolute;right:5px;top:5px;min-height:44px;background:white;color:black;border:1px solid black}
+</style></head><body>
+<img id="panel" src="/frame.png?t=$stamp" width="100%" alt="Hamburger Wetter, Uhrzeit, Drei-Tage-Vorhersage und Tagesgedanke">
+<button id="screen" type="button">Vollbild</button><div id="offline" role="status"></div>
+<script>
+(function () {
+    var img = document.getElementById("panel");
+    var status = document.getElementById("offline");
+    var button = document.getElementById("screen");
+    var timer, waiting = false, screenNote = "";
+    function fit() {
+        var w = window.innerWidth || document.documentElement.clientWidth;
+        var h = window.innerHeight || document.documentElement.clientHeight;
+        if (!w || !h) return;
+        // This Paperwhite reports 1268 portrait pixels even with only 1231 visible.
+        if (!full() && w === 1072 && h === 1268) h = 1231;
+        img.style.width = w + "px";
+        img.style.height = h + "px";
+    }
+    function later(ms) { clearTimeout(timer); timer = setTimeout(update, ms); }
+    function update() {
+        if (waiting) return;
+        waiting = true;
+        var next = new Image();
+        var timeout = setTimeout(failed, 14000);
+        function done() {
+            clearTimeout(timeout);
+            next.onload = next.onerror = null;
+            waiting = false;
+        }
+        function failed() {
+            done();
+            status.innerHTML = "WLAN-Verbindung prüfen";
+            later(12000);
+        }
+        next.onload = function () {
+            done();
+            img.src = next.src;
+            fit(); status.innerHTML = screenNote;
+            later(60000 - new Date().getTime() % 60000 + 250);
+        };
+        next.onerror = failed;
+        next.src = "/frame.png?t=" + new Date().getTime();
+    }
+    fit();
+    window.addEventListener("resize", fit, false);
+    window.addEventListener("focus", update, false);
+    later($refresh * 1000 + 250);
+    var enter = img.requestFullscreen || img.webkitRequestFullscreen || img.webkitRequestFullScreen;
+    var leave = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    function full() {
+        return document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen;
+    }
+    if (enter && leave && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false) {
+        button.style.display = "block";
+        button.onclick = function () {
+            if (full()) { leave.call(document); return; }
+            function check() {
+                if (!full()) {
+                    screenNote = "Browser lässt die Adressleiste eingeblendet.";
+                    status.innerHTML = screenNote;
+                    button.style.display = "none";
+                    setTimeout(function () { screenNote = ""; status.innerHTML = ""; }, 5000);
+                }
+            }
+            try {
+                var result = enter.call(img);
+                if (result && typeof result.then === "function") result.then(null, check);
+            } catch (error) { check(); }
+            setTimeout(check, 1800);
+        };
+    }
+})();
+</script></body></html>
