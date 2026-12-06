@@ -2,7 +2,13 @@
 
 A Christmas harbour hotel doubles as a hallway weather board for a seventh-generation Kindle Paperwhite. It shows Hamburg local time, current conditions, three forecast days, sunrise, sunset and a daily mindfulness quote.
 
-## Run from the Kindle
+## Bookmark on the Kindle
+
+Open [Hafenhotel Hamburg](https://thorbenwoelk.github.io/hafenhotel/) on the Kindle and bookmark the page. GitHub Pages hosts it under the CV domain as a separate project. Anyone with the URL can open it. The page asks search engines to skip indexing.
+
+Push changes to `main` in this repository. The **Publish hallway dashboard** workflow builds the standalone page and deploys it to the same URL. Reload that bookmark to pick up the new version. Clock, quote and weather updates run on the Kindle between deployments.
+
+## USB edition
 
 The standalone edition contains the page, artwork, clock and seven rotating quotes in one HTML file. The Kindle fetches the Hamburg forecast directly from Open-Meteo over Wi-Fi every 15 minutes and advances the clock every minute. After a failed weather request it retries after one minute and labels the last weather timestamp. Browser storage, when available, preserves the last forecast across a reload. The host used to build or copy the file can be switched off.
 
@@ -29,7 +35,7 @@ Keep Wi-Fi, images and JavaScript enabled. Both local file access and direct HTT
 
 ## Optional Mac service
 
-The login service on the development Mac runs this checkout. Its current Wi-Fi address is [the hallway dashboard](http://192.168.86.20:8784/). The root URL serves the standalone HTML. Once loaded, it updates directly from the weather provider. Opening that HTTP bookmark again requires the Mac to be awake. The local-file bookmark above avoids that dependency.
+The login service on the development Mac runs this checkout. Its Wi-Fi address uses the Mac’s local IP and port 8784. The root URL serves the standalone HTML. Once loaded, it updates directly from the weather provider. Opening that HTTP bookmark again requires the Mac to be awake. The local-file bookmark above avoids that dependency.
 
 ```sh
 DASHBOARD_PYTHON=/usr/bin/python3 /usr/bin/python3 install_service.py
