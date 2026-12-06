@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension>
+  <information>
+    <name>Hafenhotel Hamburg</name><version>1</version>
+    <author>Hafenhotel Hamburg</author><id>hafenhotel-pw3</id>
+  </information>
+  <menus><menu type="json" dynamic="true">menu.json</menu></menus>
+</extension>

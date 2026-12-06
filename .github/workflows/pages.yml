@@ -25,6 +25,23 @@ jobs:
           python build_standalone.py
           mkdir _site
           cp dist/hafenhotel.html _site/index.html
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.23.12'
+          cache-dependency-path: native/go.sum
+      - name: Build and test native Paperwhite client
+        run: |
+          sh native/build.sh
+          (cd native && go vet ./... && go test -race ./...)
+          python3 native/test_session.py
+      - name: Run packaged ARMv7 renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-user
+          unzip -q dist/pw3/hafenhotel-pw3.zip -d "$RUNNER_TEMP/pw3"
+          qemu-arm -cpu cortex-a9 "$RUNNER_TEMP/pw3/extensions/hafenhotel/hafenhotel" -offline -state "$RUNNER_TEMP/cache" -output "$RUNNER_TEMP/arm.png"
+          python -c 'from PIL import Image; import os; im=Image.open(os.path.join(os.environ["RUNNER_TEMP"],"arm.png")); assert im.size==(1072,1448) and im.mode=="L" and len(im.getcolors(16))>1'
+          cp -R dist/pw3 _site/native
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: _site

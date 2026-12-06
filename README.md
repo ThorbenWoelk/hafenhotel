@@ -2,6 +2,10 @@
 
 A Christmas harbour hotel doubles as a hallway weather board for a seventh-generation Kindle Paperwhite. It shows Hamburg local time, current conditions, three forecast days, sunrise, sunset and a daily mindfulness quote.
 
+## Native fullscreen edition
+
+For a homebrew-enabled Paperwhite 3, the native client wakes every minute for the Hamburg clock, uses Wi-Fi for weather every 15 minutes and suspends between ticks. It paints the complete E Ink panel directly. [Native package and operating instructions](native/README.md)
+
 ## Bookmark on the Kindle
 
 Open [Hafenhotel Hamburg](https://thorbenwoelk.github.io/hafenhotel/) on the Kindle and bookmark the page. GitHub Pages hosts it under the CV domain as a separate project. Anyone with the URL can open it. The page asks search engines to skip indexing.
@@ -29,7 +33,7 @@ Keep Wi-Fi, images and JavaScript enabled. Both local file access and direct HTT
 ## Device status
 
 - Target hardware is the 2015 Kindle Paperwhite 3, 1072 × 1448 pixels. The photographed Mac-rendered edition confirms that the artwork, large clock and three-day forecast are readable on the physical Kindle.
-- The stock browser keeps its address bar visible. True fullscreen is still open. This firmware reports more vertical space than it actually displays. [Device-specific browser measurements](https://thorgalle.me/notes/documentation-for-the-kindle-browser)
+- The stock browser keeps its address bar visible. The native edition provides a separate fullscreen path for devices with a working homebrew launcher. This firmware reports more vertical space than it actually displays. [Device-specific browser measurements](https://thorgalle.me/notes/documentation-for-the-kindle-browser)
 - The empty `TESTD_PREVENT_SCREENSAVER` file was placed at the top level of the Kindle USB volume. This keep-awake option requires a restart. A user reported success on this exact firmware. Unattended operation still needs confirmation on this unit. [Keep-awake instructions](https://github.com/matopeto/kindle-weather-dashboard/issues/16)
 - The earlier sideloaded Hafenhotel book is a dated sleep-screen snapshot. The live dashboard runs in the web browser.
 

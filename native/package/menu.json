@@ -1,0 +1,9 @@
+{
+  "items": [{
+    "name": "Hafenhotel Hamburg",
+    "items": [
+      {"name": "Hafenuhr starten", "action": "./control.sh", "params": "start"},
+      {"name": "Zurück zum Kindle", "action": "./control.sh", "params": "stop"}
+    ]
+  }]
+}
